@@ -47,7 +47,7 @@
         (на уровень выше папки проекта, где обычно лежит .sln).
         Если вы собираете проект без решения и папка packages создается прямо рядом с .csproj,
         измените путь на packages\HtmlAgilityPack.1.11.61\lib\Net45\HtmlAgilityPack.dll
---> 
+-->
       <HintPath>packages\HtmlAgilityPack.1.11.61\lib\Net45\HtmlAgilityPack.dll</HintPath>
     </Reference>
     <Reference Include="System" />
@@ -55,7 +55,7 @@
     <!-- Добавлена сборка для работы с системными иконками -->
     <Reference Include="System.Drawing" />
     <Reference Include="System.Net.Http" />
-    <!-- Ссылка для буфера обмена и иконки в трее -->
+    <!-- Сборка для буфера обмена и иконки в трее -->
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml" />
   </ItemGroup>
