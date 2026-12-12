@@ -24,6 +24,11 @@ namespace AutoCmdRunner
 
     public class TrayApplicationContext : ApplicationContext
     {
+        // Константа с путем к вашему локальному .cmd файлу (укажите свой актуальный путь)
+        private const string LOCAL_CMD_PATH = @"C:\Scripts\process.cmd";
+        private const string XPATH = "//a[contains(@href, '.zip') or contains(@href, '.json') or contains(@href, '.txt') or contains(@href, '.xml')]";
+        private const string DEFAULT_FILENAME = @"downloaded_data.dmp";
+
         private readonly NotifyIcon _trayIcon;
         private readonly ToolStripMenuItem _startMenuItem;
         private bool _isBusy = false;
@@ -58,12 +63,12 @@ namespace AutoCmdRunner
             _isBusy = true;
             _startMenuItem.Enabled = false;
             _startMenuItem.Text = "Выполняется...";
-            _trayIcon.Text = "AutoCmdRunner — Загрузка и запуск...";
+            _trayIcon.Text = "AutoCmdRunner — Загрузка и обработка...";
 
             try
             {
                 await RunWorkflowAsync();
-                ShowNotification("Готово", "Скрипт успешно выполнен.", ToolTipIcon.Info);
+                ShowNotification("Готово", "Ресурсы скачаны и обработаны скриптом.", ToolTipIcon.Info);
             }
             catch (Exception ex)
             {
@@ -81,6 +86,10 @@ namespace AutoCmdRunner
 
         private async Task RunWorkflowAsync()
         {
+            // 0. Проверяем, существует ли локальный .cmd файл по указанному в константе пути
+            if (!File.Exists(LOCAL_CMD_PATH))
+                throw new FileNotFoundException($"Локальный скрипт не найден: {LOCAL_CMD_PATH}");
+
             // 1. Читаем буфер обмена (выполняется в UI-потоке STA, поэтому безопасно)
             if (!Clipboard.ContainsText())
                 throw new Exception("В буфере обмена нет текста.");
@@ -96,36 +105,38 @@ namespace AutoCmdRunner
                 // 2. Скачиваем HTML
                 string htmlContent = await client.GetStringAsync(validUri);
 
-                // 3. Парсим ссылку на .cmd
+                // 3. Парсим ссылку на файл с ресурсами (при необходимости измените расширения в XPath)
                 var htmlDoc = new HtmlAgilityPack.HtmlDocument();
                 htmlDoc.LoadHtml(htmlContent);
 
-                var linkNode = htmlDoc.DocumentNode.SelectSingleNode("//a[contains(@href, '.cmd')]");
+                var linkNode = htmlDoc.DocumentNode.SelectSingleNode(XPATH);
                 if (linkNode == null)
-                    throw new Exception("Ссылка на .cmd файл не найдена на странице.");
+                    throw new Exception("Ссылка на файл ресурсов не найдена на странице.");
 
                 string rawFileUrl = linkNode.GetAttributeValue("href", string.Empty);
                 Uri fileUri = new Uri(validUri, rawFileUrl);
 
-                // 4. Скачиваем файл во временную папку
+                // 4. Скачиваем файл ресурсов во временную папку
                 string fileName = Path.GetFileName(fileUri.LocalPath);
-                if (string.IsNullOrEmpty(fileName)) fileName = "downloaded_script.cmd";
-                string localFilePath = Path.Combine(Path.GetTempPath(), fileName);
+                if (string.IsNullOrEmpty(fileName)) fileName = DEFAULT_FILENAME;
+                string downloadedResourcePath = Path.Combine(Path.GetTempPath(), fileName);
 
                 byte[] fileBytes = await client.GetByteArrayAsync(fileUri);
-                File.WriteAllBytes(localFilePath, fileBytes);
+                File.WriteAllBytes(downloadedResourcePath, fileBytes);
 
-                // 5. Тихо запускаем .cmd в фоновом потоке, чтобы не заморозить иконку в трее
-                await Task.Run(() => ExecuteCmdSilently(localFilePath));
+                // 5. Тихо запускаем локальный .cmd и передаем ему путь к скачанному файлу ресурсов
+                await Task.Run(() => ExecuteCmdSilently(LOCAL_CMD_PATH, downloadedResourcePath));
             }
         }
 
-        private void ExecuteCmdSilently(string filePath)
+        private void ExecuteCmdSilently(string scriptPath, string resourcePath)
         {
             ProcessStartInfo psi = new ProcessStartInfo
             {
                 FileName = "cmd.exe",
-                Arguments = $"/c \"{filePath}\"",
+                // Двойные кавычки гарантируют корректную передачу путей с пробелами
+                Arguments = $"/c \"\"{scriptPath}\" \"{resourcePath}\"\"",
+                WorkingDirectory = Path.GetDirectoryName(scriptPath),
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 WindowStyle = ProcessWindowStyle.Hidden
