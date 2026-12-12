@@ -47,8 +47,9 @@
         (на уровень выше папки проекта, где обычно лежит .sln).
         Если вы собираете проект без решения и папка packages создается прямо рядом с .csproj,
         измените путь на packages\HtmlAgilityPack.1.11.61\lib\Net45\HtmlAgilityPack.dll
--->
       <HintPath>packages\HtmlAgilityPack.1.11.61\lib\Net45\HtmlAgilityPack.dll</HintPath>
+-->
+      <HintPath>..\packages\HtmlAgilityPack.1.11.61\lib\Net45\HtmlAgilityPack.dll</HintPath>
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
