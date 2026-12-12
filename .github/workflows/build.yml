@@ -20,13 +20,13 @@ jobs:
         uses: NuGet/setup-nuget@v2
 
       - name: Restore NuGet packages
-        run: nuget restore YourSolution.sln
+        run: nuget restore uploadMyApk.sln
 
       - name: Build Release EXE
-        run: msbuild YourProject\YourProject.csproj -t:Rebuild -p:Configuration=Release -p:Platform="Any CPU"
+        run: msbuild uploadMyApk\uploadMyApk.csproj -t:Rebuild -p:Configuration=Release -p:Platform="Any CPU"
 
       - name: Upload EXE artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-exe
-          path: YourProject\bin\Release\
+          path: uploadMyApk\bin\Release\
